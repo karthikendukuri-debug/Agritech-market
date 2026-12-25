@@ -157,7 +157,7 @@ export default function App() {
           .then(({ data }) => active && setOrders(data)),
       );
     }
-    if (["farmer", "landowner", "admin"].includes(user.role))
+    if (["farmer", "business", "landowner", "admin"].includes(user.role))
       requests.push(
         api.get("/leases").then(({ data }) => active && setLeases(data)),
       );
@@ -984,18 +984,21 @@ export default function App() {
                 text="Check back soon for new places to grow."
               />
             )}
-            {user && ["farmer", "landowner", "admin"].includes(user.role) && (
-              <LeaseList
-                leases={leases}
-                user={user}
-                onUpdate={(id, status) =>
-                  runAction(
-                    () => api.patch(`/leases/${id}`, { status }),
-                    `Lease request ${status.toLowerCase()}.`,
-                  )
-                }
-              />
-            )}
+            {user &&
+              ["farmer", "business", "landowner", "admin"].includes(
+                user.role,
+              ) && (
+                <LeaseList
+                  leases={leases}
+                  user={user}
+                  onUpdate={(id, status) =>
+                    runAction(
+                      () => api.patch(`/leases/${id}`, { status }),
+                      `Lease request ${status.toLowerCase()}.`,
+                    )
+                  }
+                />
+              )}
             {!user && (
               <AuthPanel
                 mode={authMode}
@@ -1557,6 +1560,11 @@ function LandCard({ land, user, leases, onLease, onEdit, onDelete }) {
   const requested = leases.some(
     (lease) => lease.land?._id === land._id || lease.land === land._id,
   );
+  const canRequestLease =
+    user?.role === "farmer" ||
+    (user?.role === "business" && user.approved);
+  const businessApprovalRequired =
+    user?.role === "business" && !user.approved;
   return (
     <article className="land-card">
       {land.imageUrls?.[0] ? (
@@ -1581,7 +1589,7 @@ function LandCard({ land, user, leases, onLease, onEdit, onDelete }) {
         </p>
         <small>Listed by {land.owner?.name || "Landowner"}</small>
         {land.description && <p>{land.description}</p>}
-        {user?.role === "farmer" && (
+        {canRequestLease && (
           <button
             className="button button-green"
             disabled={requested}
@@ -1589,6 +1597,9 @@ function LandCard({ land, user, leases, onLease, onEdit, onDelete }) {
           >
             {requested ? "Request sent" : "Request lease"}
           </button>
+        )}
+        {businessApprovalRequired && (
+          <small>Business account approval is required to request a lease.</small>
         )}
         {(user?.role === "admin" ||
           (user?.role === "landowner" && land.owner?._id === user.id)) && (
@@ -1685,7 +1696,7 @@ function LeaseList({ leases, user, onUpdate }) {
               <tr>
                 <th>Land</th>
                 <th>Location</th>
-                <th>{user.role === "landowner" ? "Farmer" : "Landowner"}</th>
+                <th>{user.role === "landowner" ? "Requester" : "Landowner"}</th>
                 <th>Requested</th>
                 <th>Status</th>
                 <th>Action</th>
@@ -1698,7 +1709,11 @@ function LeaseList({ leases, user, onUpdate }) {
                   <td>{lease.land?.location || "—"}</td>
                   <td>
                     {user.role === "landowner"
-                      ? lease.farmer?.name
+                      ? `${lease.farmer?.name || "Unknown"} (${
+                          lease.farmer?.role === "business"
+                            ? "Business buyer"
+                            : "Farmer"
+                        })`
                       : lease.land?.owner?.name}
                   </td>
                   <td>{dateLabel(lease.createdAt)}</td>

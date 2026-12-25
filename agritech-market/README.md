@@ -44,6 +44,6 @@ The application administrator can manage users, listings, orders, land, lease re
 - Role-aware registration, login, profiles, and approval for business buyers.
 - Product listings, image URLs, stock, price, and time-limited daily or weekly deals.
 - Atomic stock checks when customers place orders.
-- Land listings and farmer-to-landowner lease requests.
+- Land listings and lease requests from farmers and approved business buyers to landowners.
 - Order status management (including a Dispatched status) and received/dispatched/shipped/delivered/history filters.
 - Administrator dashboard and record management.

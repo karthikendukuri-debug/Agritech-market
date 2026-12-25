@@ -344,7 +344,9 @@ app.delete("/lands/:id", authenticate, requireRole("landowner", "admin"), asyncR
   res.json({ message: "Land listing and its lease requests were removed." });
 }));
 
-app.post("/leases", authenticate, requireRole("farmer"), asyncRoute(async (req, res) => {
+app.post("/leases", authenticate, requireRole("farmer", "business"), asyncRoute(async (req, res) => {
+  if (req.user.role === "business" && !req.user.approved)
+    fail(403, "Your business account must be approved before requesting a lease.");
   if (!validId(req.body.landId)) fail(400, "Choose a valid land listing.");
   const land = await Land.findById(req.body.landId);
   if (!land) fail(404, "Land listing not found.");
@@ -355,14 +357,14 @@ app.post("/leases", authenticate, requireRole("farmer"), asyncRoute(async (req, 
 
 app.get("/leases", authenticate, asyncRoute(async (req, res) => {
   let filter = {};
-  if (req.user.role === "farmer") filter.farmer = req.user.id;
+  if (["farmer", "business"].includes(req.user.role)) filter.farmer = req.user.id;
   else if (req.user.role === "landowner") {
     const lands = await Land.find({ owner: req.user.id }).select("_id").lean();
     filter.land = { $in: lands.map(land => land._id) };
   } else if (req.user.role !== "admin") fail(403, "You do not have permission to view lease requests.");
   const leases = await Lease.find(filter).sort({ createdAt: -1 })
     .populate({ path: "land", select: "title location rent owner", populate: { path: "owner", select: "name" } })
-    .populate("farmer", "name email")
+    .populate("farmer", "name email role")
     .lean();
   res.json(leases);
 }));
