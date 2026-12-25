@@ -2,6 +2,7 @@ services:
   - type: web
     name: agritech-market-api
     runtime: node
+    plan: free
     rootDir: agritech-market/backend
     buildCommand: npm install
     startCommand: npm start
